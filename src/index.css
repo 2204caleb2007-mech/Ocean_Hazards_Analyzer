@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "@arcgis/core/assets/esri/themes/light/main.css";
+
+@theme {
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  --color-primary: #1da1f2;
+  --color-accent: #0f4c75;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-stat-card: var(--stat-card);
+  --color-border: var(--border);
+}
+
+:root {
+  --background: #f5f8fa;
+  --foreground: #14171a;
+  --card: #ffffff;
+  --stat-card: #f5f8fa;
+  --border: #e1e8ed;
+}
+
+[data-theme="dark"] {
+  --background: #121212;
+  --foreground: #e1e8ed;
+  --card: #1e1e1e;
+  --stat-card: #252525;
+  --border: #333333;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  transition: background-color 0.3s, color 0.3s;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+
+/* Glassmorphism Helper */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+[data-theme="dark"] .glass {
+  background: rgba(30, 30, 30, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.esri-view,
+.esri-view-surface {
+  outline: none !important;
+}
+
+/* Custom Scrollbar Utility */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #2c3e50;
+  /* Darker colour */
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #34495e;
+}
+
+/* For Firefox */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3e50 transparent;
+}
