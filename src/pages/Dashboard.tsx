@@ -31,7 +31,7 @@ const Dashboard: React.FC = () => {
     });
     const [inputText, setInputText] = useState('');
     const { user } = useAuth();
-    const isAdmin = user?.role === 'admin';
+    const isAdmin = user?.role === 'admin' || user?.role === 'moderator';
     const [username] = useState(user?.full_name || `Responder${Math.floor(Math.random() * 1000)}`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const channelRef = useRef<any>(null);
@@ -41,7 +41,16 @@ const Dashboard: React.FC = () => {
     // State for Incidents
     const [incidents, setIncidents] = useState<any[]>(() => {
         const saved = localStorage.getItem('ocean_hazard_alerts');
-        return saved ? JSON.parse(saved) : defaultAlerts;
+        let parsed = saved ? JSON.parse(saved) : defaultAlerts;
+
+        parsed = parsed.map((p: any) => {
+            if (!p.category || p.time?.includes('ago') || p.time?.includes('d ag') || p.time?.includes('1h')) {
+                const defaultMatch = defaultAlerts.find(d => d.title === p.title);
+                return defaultMatch ? defaultMatch : p;
+            }
+            return p;
+        });
+        return parsed;
     });
 
     useEffect(() => {
@@ -66,7 +75,8 @@ const Dashboard: React.FC = () => {
     const [selectedIncident, setSelectedIncident] = useState<any | null>(null);
     const [isAssigning, setIsAssigning] = useState(false);
     const [isAddIncidentModal, setIsAddIncidentModal] = useState(false);
-    const [newIncidentForm, setNewIncidentForm] = useState({ title: '', location: '', severity: 'high', description: '' });
+    const HAZARD_CATEGORIES = ['Rip Currents', 'Algal Blooms', 'High Surf', 'Tsunamis', 'Oil Spills', 'Ocean Pollution', 'Others'];
+    const [newIncidentForm, setNewIncidentForm] = useState({ title: '', location: '', severity: 'high', category: 'Rip Currents', description: '' });
 
     const handleAddIncidentSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -79,17 +89,34 @@ const Dashboard: React.FC = () => {
             title: newIncidentForm.title,
             location: newIncidentForm.location,
             severity: newIncidentForm.severity,
+            category: newIncidentForm.category,
             time: formattedDate,
+            submittedAt: formattedDate,
             description: newIncidentForm.description
         };
         setIncidents(prev => [newIncident, ...prev]);
         setIsAddIncidentModal(false);
-        setNewIncidentForm({ title: '', location: '', severity: 'high', description: '' });
+        setNewIncidentForm({ title: '', location: '', severity: 'high', category: 'Rip Currents', description: '' });
     };
 
     const handleDeleteIncident = (id: number | string) => {
         if (!isAdmin) return;
         setIncidents(prev => prev.filter(i => i.id !== id));
+        setSelectedIncident(null);
+    };
+
+    const handleResolveIncident = (incident: any) => {
+        if (!isAdmin) return;
+        const now = new Date();
+        const formattedDate = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+        // Remove from active alerts
+        setIncidents(prev => prev.filter(i => i.id !== incident.id));
+
+        // Add to resolved alerts
+        const resolved = JSON.parse(localStorage.getItem('ocean_hazard_resolved') || '[]');
+        localStorage.setItem('ocean_hazard_resolved', JSON.stringify([{ ...incident, status: 'resolved', resolvedAt: formattedDate }, ...resolved]));
+
         setSelectedIncident(null);
     };
 
@@ -219,7 +246,7 @@ const Dashboard: React.FC = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[610px]">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[660px]">
                 {/* Left Column: Chat */}
                 <div className="lg:col-span-1 bg-card rounded-2xl border border-border shadow-lg flex flex-col overflow-hidden h-full">
                     <div className="p-4 border-b border-border flex items-center justify-between bg-stat-card/50">
@@ -308,13 +335,14 @@ const Dashboard: React.FC = () => {
                                                     {incident.severity}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-2 text-sm text-foreground/60 mb-3 line-clamp-1">
+                                            <div className="flex items-center gap-2 text-sm text-foreground/60 mb-1 line-clamp-1">
                                                 <MapPin size={14} />
                                                 {incident.location}
                                             </div>
+                                            <div className="text-sm font-medium text-foreground/60 mb-3">{incident.category || 'Uncategorized'}</div>
                                         </div>
                                         <div className="flex items-center justify-between mt-auto pl-2">
-                                            <span className="text-xs text-foreground/40">{incident.time}</span>
+                                            <span className="text-xs text-foreground/40">{incident.submittedAt || incident.time}</span>
                                             <div className="flex gap-2">
                                                 <button onClick={() => { setSelectedIncident(incident); setIsAssigning(false); }} className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors">Details</button>
                                             </div>
@@ -445,15 +473,27 @@ const Dashboard: React.FC = () => {
                                     <div className="flex gap-2 items-center text-sm text-foreground/60 mb-1">
                                         <MapPin size={14} /> {selectedIncident.location}
                                     </div>
-                                    <div className="flex gap-2 items-center text-xs text-foreground/40 font-bold mb-4">
-                                        <Clock size={12} /> {selectedIncident.time}
+                                    {selectedIncident.category && (
+                                        <div className="flex gap-2 items-center text-xs text-primary font-bold mb-1">
+                                            <Shield size={12} /> Category: {selectedIncident.category}
+                                        </div>
+                                    )}
+                                    <div className="flex gap-2 items-center text-xs text-foreground/40 font-bold mb-1">
+                                        <Clock size={12} /> Reported: {selectedIncident.submittedAt || selectedIncident.time}
                                     </div>
-                                    <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider inline-block mb-4 ${selectedIncident.severity === 'critical' ? 'bg-red-500/10 text-red-600' :
-                                        selectedIncident.severity === 'high' ? 'bg-orange-500/10 text-orange-500' :
-                                            selectedIncident.severity === 'medium' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-blue-500/10 text-blue-500'
-                                        }`}>
-                                        {selectedIncident.severity}
-                                    </span>
+                                    {selectedIncident.resolvedAt && (
+                                        <div className="flex gap-2 items-center text-xs text-green-500 font-bold mb-1">
+                                            <CheckCircle size={12} /> Resolved: {selectedIncident.resolvedAt}
+                                        </div>
+                                    )}
+                                    <div className="mt-3 mb-2">
+                                        <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider inline-block ${selectedIncident.severity === 'critical' ? 'bg-red-500/10 text-red-600' :
+                                            selectedIncident.severity === 'high' ? 'bg-orange-500/10 text-orange-500' :
+                                                selectedIncident.severity === 'medium' ? 'bg-yellow-500/10 text-yellow-500' : 'bg-blue-500/10 text-blue-500'
+                                            }`}>
+                                            {selectedIncident.severity}
+                                        </span>
+                                    </div>
                                 </div>
                                 <button onClick={() => setSelectedIncident(null)} className="p-2 bg-stat-card border border-border rounded-xl hover:bg-background text-foreground/60 transition-colors">
                                     <X size={16} />
@@ -475,9 +515,10 @@ const Dashboard: React.FC = () => {
                                             <button onClick={() => { setIsAssigning(false); setSelectedIncident(null); }} className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all font-bold text-sm whitespace-nowrap shadow-sm shadow-green-500/20">Confirm Assign</button>
                                         </div>
                                     ) : (
-                                        <div className="flex gap-3 justify-end items-center">
+                                        <div className="flex gap-3 justify-end items-center flex-wrap">
                                             <button onClick={() => handleDeleteIncident(selectedIncident.id)} className="px-5 py-2.5 bg-red-500/10 text-red-500 hover:bg-red-500 border border-red-500/20 hover:text-white rounded-xl transition-all font-bold text-sm">Delete</button>
-                                            <button onClick={() => setIsAssigning(true)} className="px-5 py-2.5 bg-foreground/10 text-foreground hover:bg-foreground hover:text-background border border-foreground/20 rounded-xl transition-all font-bold text-sm">Assign Forces</button>
+                                            <button onClick={() => handleResolveIncident(selectedIncident)} className="px-5 py-2.5 bg-green-500/10 text-green-500 hover:bg-green-500 border border-green-500/20 hover:text-white rounded-xl transition-all font-bold text-sm whitespace-nowrap">Mark as Resolved</button>
+                                            <button onClick={() => setIsAssigning(true)} className="px-5 py-2.5 bg-foreground/10 text-foreground hover:bg-foreground hover:text-background border border-foreground/20 rounded-xl transition-all font-bold text-sm whitespace-nowrap">Assign Forces</button>
                                         </div>
                                     )}
                                 </div>
@@ -517,6 +558,12 @@ const Dashboard: React.FC = () => {
                                 <div className="space-y-1">
                                     <label className="text-xs font-bold text-foreground/50 uppercase">Location</label>
                                     <input required value={newIncidentForm.location} onChange={e => setNewIncidentForm({ ...newIncidentForm, location: e.target.value })} className="w-full px-4 py-3 bg-stat-card border border-border rounded-xl text-sm outline-none focus:border-primary transition-all" placeholder="e.g. South Beach" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-foreground/50 uppercase">Category</label>
+                                    <select value={newIncidentForm.category} onChange={e => setNewIncidentForm({ ...newIncidentForm, category: e.target.value })} className="w-full px-4 py-3 bg-stat-card border border-border rounded-xl text-sm outline-none focus:border-primary transition-all">
+                                        {HAZARD_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                    </select>
                                 </div>
                                 <div className="space-y-1">
                                     <label className="text-xs font-bold text-foreground/50 uppercase">Severity</label>

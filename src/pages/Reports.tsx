@@ -25,6 +25,7 @@ interface Report {
     platform?: string; // for social media icon
     html?: string; // for instagram embeds
     timestamp?: string; // for complaints
+    authorName?: string;
 }
 
 const sampleComplaints: Report[] = [
@@ -37,7 +38,9 @@ const sampleComplaints: Report[] = [
         severity: "high",
         image: "https://www.thecooldown.com/wp-content/uploads/2025/06/Baltimore-Harbor-oil-spillimage-recH8sUT1FWsCwwNx.jpg",
         date: "21/02/2026 12:45",
-        timestamp: "21/02/2026 12:45"
+        timestamp: "21/02/2026 12:45",
+        author: "71382505004.caleb@sritcbe.ac.in",
+        authorName: "student"
     },
     {
         id: 2,
@@ -48,7 +51,9 @@ const sampleComplaints: Report[] = [
         severity: "medium",
         image: "https://tse3.mm.bing.net/th/id/OIP.pzVG0IOOy2gG-_X2xE4gfgHaEJ?rs=1&pid=ImgDetMain&o=7&rm=3",
         date: "20/02/2026 15:30",
-        timestamp: "20/02/2026 15:30"
+        timestamp: "20/02/2026 15:30",
+        author: "71382505004.caleb@sritcbe.ac.in",
+        authorName: "student"
     },
     {
         id: 3,
@@ -59,7 +64,9 @@ const sampleComplaints: Report[] = [
         severity: "high",
         image: "https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
         date: "19/02/2026 09:15",
-        timestamp: "19/02/2026 09:15"
+        timestamp: "19/02/2026 09:15",
+        author: "71382505004.caleb@sritcbe.ac.in",
+        authorName: "student"
     },
 ];
 
@@ -160,12 +167,21 @@ const Reports: React.FC = () => {
     const [recentComplaints, setRecentComplaints] = useState<Report[]>(() => {
         const saved = localStorage.getItem('recent_complaints');
         const parsed: Report[] = saved ? JSON.parse(saved) : [];
+
+        // Reassign the student email to the samples if they had the old default admin or were anonymous, without overwriting changes
+        let initialList = parsed.length > 0 ? parsed.map((p: any) => {
+            if ((p.id === 1 || p.id === 2 || p.id === 3) && p.author !== "71382505004.caleb@sritcbe.ac.in") {
+                return { ...p, author: "71382505004.caleb@sritcbe.ac.in", authorName: "student" };
+            }
+            return p;
+        }) : [];
+
         // Force inject missing samples if they were lost
-        const hasSamples = parsed.some(p => p.id === 1 || p.id === 2);
+        const hasSamples = initialList.some((p: any) => p.id === 1 || p.id === 2);
         if (!hasSamples) {
-            return [...sampleComplaints, ...parsed];
+            return [...sampleComplaints, ...initialList];
         }
-        return parsed.length > 0 ? parsed : sampleComplaints;
+        return initialList.length > 0 ? initialList : sampleComplaints;
     });
 
     useEffect(() => {
@@ -286,7 +302,8 @@ const Reports: React.FC = () => {
             location: formData.location,
             date: formattedDate,
             image: formData.imageUrl || "https://images.unsplash.com/photo-1497436072909-60f360e1d4b0?auto=format&fit=crop&q=80&w=800",
-            author: user?.email
+            author: user?.email,
+            authorName: user?.full_name
         };
 
         try {
@@ -308,7 +325,7 @@ const Reports: React.FC = () => {
             }
 
             if (isEditing && editingId) {
-                setRecentComplaints(prev => prev.map(c => c.id === editingId ? newReport : c));
+                setRecentComplaints(prev => prev.map(c => c.id === editingId ? { ...newReport, author: c.author, authorName: c.authorName } : c));
             } else {
                 setRecentComplaints([newReport, ...recentComplaints]);
             }
@@ -478,11 +495,16 @@ const Reports: React.FC = () => {
                                         {expandedComplaintId === complaint.id ? 'Read less' : 'Read more'}
                                     </button>
                                 )}
-                                <div className="flex items-center justify-between text-xs text-foreground/40 font-bold uppercase">
+                                <div className="flex items-center justify-between text-xs text-foreground/40 font-bold uppercase mb-2">
                                     <div className="flex items-center gap-2">
                                         <MapPin size={12} />
                                         {complaint.location}
                                     </div>
+                                    <div className="text-[10px] text-foreground/30 font-medium">
+                                        Reported by: <span className="text-primary/80">{complaint.authorName || (complaint.author?.split('@')[0]) || 'Anonymous'}</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-end">
                                     {(isAdmin || (user?.email && complaint.author === user.email)) && (
                                         <div className="flex items-center gap-3">
                                             <button

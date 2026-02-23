@@ -13,6 +13,9 @@ from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
     Token, PasswordChange
 )
+from google.oauth2 import id_token
+from google.auth.transport import requests as google_requests
+
 from backend.utils.security import (
     get_password_hash, verify_password, create_access_token,
     create_refresh_token, get_current_user, blacklist_token,
@@ -140,6 +143,87 @@ async def login(
         "token_type": "bearer",
         "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     }
+
+
+@router.post("/google", response_model=Token)
+async def google_login(
+    token_data: dict,
+    db: Session = Depends(get_db)
+):
+    """
+    Login with Google.
+    The frontend sends the ID token from Google.
+    """
+    credential = token_data.get("credential")
+    if not credential:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Credential is required"
+        )
+    
+    try:
+        # Verify the ID token
+        idinfo = id_token.verify_oauth2_token(
+            credential, 
+            google_requests.Request(), 
+            settings.GOOGLE_CLIENT_ID
+        )
+        
+        email = idinfo['email']
+        full_name = idinfo.get('name', '')
+        
+        # Find user by email
+        user = db.query(User).filter(User.email == email).first()
+        
+        if not user:
+            # Auto-register Google user
+            user = User(
+                email=email,
+                password_hash="",  # No password for Google users
+                full_name=full_name,
+                is_active=True,
+                email_verified=True,
+                role="public"  # Default role
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is inactive"
+            )
+        
+        # Update last login
+        user.last_login = datetime.utcnow()
+        db.commit()
+        
+        # Create tokens
+        access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        access_token = create_access_token(
+            data={"sub": user.email, "user_id": str(user.id), "role": user.role},
+            expires_delta=access_token_expires
+        )
+        
+        refresh_token = create_refresh_token(
+            data={"sub": user.email, "user_id": str(user.id), "role": user.role}
+        )
+        
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
+            "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        }
+        
+    except ValueError:
+        # Invalid token
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google token"
+        )
+
 
 
 @router.post("/logout")

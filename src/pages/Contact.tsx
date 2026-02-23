@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertTriangle, X } from 'lucide-react';
 import qrCodeImg from './Logos/qrcode.jpg';
 
 const Contact: React.FC = () => {
@@ -11,7 +11,7 @@ const Contact: React.FC = () => {
         message: ''
     });
     const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
-    const [selectedAmount, setSelectedAmount] = useState(100);
+    const [showQRModal, setShowQRModal] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -186,58 +186,66 @@ const Contact: React.FC = () => {
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="mt-24 pt-16 border-t border-border"
+                    className="mt-24 pt-16 border-t border-border flex flex-col items-center"
                 >
-                    <div className="text-center mb-12">
+                    <div className="text-center mb-10">
                         <h2 className="text-3xl md:text-4xl font-heading font-bold text-primary mb-4">Support Our Mission</h2>
                         <p className="text-foreground/60 max-w-2xl mx-auto">
-                            Your contribution helps us maintain our monitoring systems and expand our hazard detection network.
+                            Your contribution helps us maintain our monitoring systems and expand our non-profit led hazard detection network globally. Every single donation counts.
                         </p>
                     </div>
 
-                    <div className="max-w-4xl mx-auto bg-card rounded-3xl border border-border overflow-hidden shadow-xl flex flex-col md:flex-row">
-                        {/* Donation Options */}
-                        <div className="p-8 md:w-1/2 flex flex-col justify-center space-y-6">
-                            <h3 className="text-xl font-bold font-heading text-foreground">Select Amount</h3>
-                            <div className="grid grid-cols-2 gap-4">
-                                {[100, 200, 500, 1000].map((amount) => (
-                                    <button
-                                        key={amount}
-                                        onClick={() => setSelectedAmount(amount)}
-                                        className={`py-4 rounded-xl font-bold text-lg transition-all ${selectedAmount === amount
-                                            ? 'bg-primary text-white shadow-lg shadow-primary/30 scale-105'
-                                            : 'bg-stat-card text-foreground/70 hover:bg-primary/10 hover:text-primary border border-transparent hover:border-primary/20'
-                                            }`}
-                                    >
-                                        ₹{amount}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="pt-4">
-                                <p className="text-sm text-foreground/50 mb-2">Selected Amount</p>
-                                <div className="text-4xl font-bold text-primary">₹ {selectedAmount}</div>
-                            </div>
-                        </div>
+                    <button
+                        onClick={() => setShowQRModal(true)}
+                        className="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-10 rounded-xl shadow-lg shadow-primary/25 transition-all text-lg mb-8"
+                    >
+                        Donate Now
+                    </button>
 
-                        {/* Payment Gateway Placeholder */}
-                        <div className="p-8 md:w-1/2 bg-stat-card/50 flex flex-col items-center justify-center border-l border-border/50">
-                            <div className="bg-white p-4 rounded-2xl shadow-sm mb-6">
-                                {/* Real QR Code */}
-                                <div className="w-48 h-48 rounded-lg flex items-center justify-center overflow-hidden border border-border">
-                                    <img src={qrCodeImg} alt="Razorpay QR Code" className="w-full h-full object-cover" />
-                                </div>
-                            </div>
-
-                            <button className="w-full max-w-xs bg-[#3395ff] hover:bg-[#287fd6] text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-2">
-                                <span>Pay with Razorpay</span>
-                            </button>
-                            <p className="mt-4 text-xs text-foreground/40 text-center">
-                                Secure payment powered by Razorpay
-                            </p>
-                        </div>
-                    </div>
                 </motion.div>
             </div>
+
+            {/* QR Code Modal */}
+            <AnimatePresence>
+                {showQRModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setShowQRModal(false)}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-card w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden border border-border relative"
+                        >
+                            <button
+                                onClick={() => setShowQRModal(false)}
+                                className="absolute top-4 right-4 p-2 bg-foreground/5 hover:bg-foreground/10 text-foreground/50 hover:text-foreground rounded-full transition-all"
+                            >
+                                <X size={20} />
+                            </button>
+
+                            <div className="p-8 flex flex-col items-center justify-center">
+                                <h3 className="text-2xl font-bold font-heading text-primary mb-6">Scan to Donate</h3>
+
+                                <div className="bg-white p-4 rounded-xl shadow-sm mb-6 border border-border">
+                                    <div className="w-56 h-56 rounded-lg flex items-center justify-center overflow-hidden">
+                                        <img src={qrCodeImg} alt="Razorpay QR Code" className="w-full h-full object-cover" />
+                                    </div>
+                                </div>
+
+                                <p className="text-sm text-foreground/60 text-center">
+                                    Use any UPI app to scan and support our cause. Secure payment powered by Razorpay.
+                                </p>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

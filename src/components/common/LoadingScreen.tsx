@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Database } from 'lucide-react';
 import logo from '../../pages/Logos/user.png';
 
 const LoadingScreen = () => {

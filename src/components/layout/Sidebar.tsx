@@ -8,7 +8,8 @@ import {
     LayoutDashboard,
     ShieldAlert,
     Home as HomeIcon,
-    LogOut
+    LogOut,
+    Database
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../../context/LanguageContext';
@@ -46,6 +47,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         { to: '/dashboard', icon: <LayoutDashboard size={20} />, label: t('nav.dashboard') },
         { to: '/contact', icon: <MessageSquare size={20} />, label: 'Contact' },
     ];
+
+    const allNavItems = navItems;
+    if (user && (user.role === 'admin' || user.role === 'moderator')) {
+        allNavItems.push({ to: '/admin', icon: <Database size={20} />, label: 'Admin' });
+    }
 
     return (
         <>
@@ -85,7 +91,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 {!isMobile && <div className="h-4" />}
 
                 <nav className={`flex-1 px-4 py-4 space-y-2 overflow-y-auto custom-scrollbar ${isMobile ? 'max-h-[70vh]' : ''}`}>
-                    {navItems.map((item) => (
+                    {allNavItems.map((item) => (
                         <NavLink
                             key={item.to}
                             to={item.to}

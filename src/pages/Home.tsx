@@ -228,12 +228,12 @@ const Home: React.FC = () => {
 };
 
 export const defaultAlerts = [
-    { id: 1, title: 'High Wave Alert', location: 'Chennai Coast', severity: 'high', time: '21/02/2026 14:30', description: 'Waves exceeding 3m observed. Fishermen advised not to venture.' },
-    { id: 2, title: 'Oil Spill Detected', location: 'Ennore Port', severity: 'critical', time: '21/02/2026 13:15', description: 'Minor oil sheen visible near harbor entrance.' },
-    { id: 3, title: 'Red Tide Warning', location: 'Marina Beach', severity: 'medium', time: '21/02/2026 11:45', description: 'Algal bloom detected. Avoid swimming.' },
-    { id: 4, title: 'Cyclone Warning', location: 'Bay of Bengal', severity: 'high', time: '20/02/2026 22:30', description: 'Depression forming 500km SE of Chennai.' },
-    { id: 5, title: 'Rip Current', location: 'Kovalam Beach', severity: 'medium', time: '20/02/2026 18:20', description: 'Strong currents reported near rocky areas.' },
-    { id: 6, title: 'Water Quality Drop', location: 'Adyar Estuary', severity: 'low', time: '19/02/2026 10:15', description: 'Dissolved oxygen levels below normal.' },
+    { id: 1, title: 'High Wave Alert', location: 'Chennai Coast', severity: 'high', time: '14/08/2025 09:15', category: 'High Surf', submittedAt: '14/08/2025 09:15', description: 'Waves exceeding 3m observed. Fishermen advised not to venture.' },
+    { id: 2, title: 'Oil Spill Detected', location: 'Ennore Port', severity: 'critical', time: '03/10/2025 07:30', category: 'Oil Spills', submittedAt: '03/10/2025 07:30', description: 'Minor oil sheen visible near harbor entrance.' },
+    { id: 3, title: 'Red Tide Warning', location: 'Marina Beach', severity: 'medium', time: '25/11/2025 13:20', category: 'Algal Blooms', submittedAt: '25/11/2025 13:20', description: 'Algal bloom detected. Avoid swimming.' },
+    { id: 4, title: 'Cyclone Warning', location: 'Bay of Bengal', severity: 'high', time: '02/12/2025 05:00', category: 'Tsunamis', submittedAt: '02/12/2025 05:00', description: 'Depression forming 500km SE of Chennai.' },
+    { id: 5, title: 'Rip Current', location: 'Kovalam Beach', severity: 'medium', time: '18/01/2026 08:45', category: 'Rip Currents', submittedAt: '18/01/2026 08:45', description: 'Strong currents reported near rocky areas.' },
+    { id: 6, title: 'Water Quality Drop', location: 'Adyar Estuary', severity: 'low', time: '06/02/2026 11:30', category: 'Ocean Pollution', submittedAt: '06/02/2026 11:30', description: 'Dissolved oxygen levels below normal.' },
 ];
 
 // Internal Alerts Component

@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     NASA_API_KEY: str = ""
     USGS_API_KEY: str = ""
     GOOGLE_MAPS_API_KEY: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
     INSTAGRAM_APP_ID: str = ""
     INSTAGRAM_APP_SECRET: str = ""
     INSTAGRAM_ACCESS_TOKEN: str = ""

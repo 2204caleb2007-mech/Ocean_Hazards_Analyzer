@@ -1,7 +1,7 @@
 
 export type HazardType = 'tsunami' | 'storm_surge' | 'rip_current' | 'algal_bloom' | 'coastal_erosion' | 'other';
 export type Severity = 'low' | 'moderate' | 'high' | 'severe';
-export type UserRole = 'public' | 'researcher' | 'coastal_manager' | 'admin';
+export type UserRole = 'public' | 'researcher' | 'coastal_manager' | 'admin' | 'moderator';
 export type ReportStatus = 'verified' | 'rejected' | 'incorporated' | 'pending';
 
 export interface LocationPoint {

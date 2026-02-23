@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { esriCities } from '../components/map/EsriMap';
 import {
     Wind,
@@ -11,391 +11,106 @@ import {
     Gauge,
     Eye,
     CloudRain,
-    Sun
+    Thermometer,
+    Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import EsriMap from '../components/map/EsriMap';
+import { useLanguage } from '../context/LanguageContext';
 
-// Mock data for cities based on existing Monitor.html and Monitor2.html
-const generate24hForecast = (base: number) =>
-    Array.from({ length: 24 }, () => base + Math.floor(Math.random() * 5) - 2);
+const OWM_API_KEY = '12543e628aa3cbb43d9ba17adacd2f75';
 
-const cityWeatherData: Record<string, any> = {
-    Chennai: {
-        city: 'Chennai',
-        temperature: 32,
-        feels_like: 34,
-        weather_description: 'Clear skies',
-        wind_speed: 15,
-        humidity: 65,
-        pressure: 1013,
-        visibility: 10,
-        temp_min: 28,
-        temp_max: 35,
-        sunrise: '06:05',
-        sunset: '18:25',
-        rainfall: 0,
-        rain_probability: 5,
-        uv_index: 'High',
-        hazards: ['Low tide advisory', 'Beach erosion watch'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(32)
-    },
-    Mumbai: {
-        city: 'Mumbai',
-        temperature: 29,
-        feels_like: 31,
-        weather_description: 'Partly cloudy',
-        wind_speed: 20,
-        humidity: 78,
-        pressure: 1009,
-        visibility: 8,
-        temp_min: 26,
-        temp_max: 31,
-        sunrise: '07:05',
-        sunset: '18:55',
-        rainfall: 2.5,
-        rain_probability: 45,
-        uv_index: 'Moderate',
-        hazards: ['High tide warning', 'Urban flooding risk'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(29)
-    },
-    'Visakhapatnam': {
-        city: 'Visakhapatnam',
-        temperature: 28,
-        feels_like: 30,
-        weather_description: 'Heavy showers',
-        wind_speed: 25,
-        humidity: 85,
-        pressure: 1005,
-        visibility: 5,
-        temp_min: 25,
-        temp_max: 29,
-        sunrise: '06:15',
-        sunset: '17:45',
-        rainfall: 15.2,
-        rain_probability: 85,
-        uv_index: 'Low',
-        hazards: ['Cyclone watch', 'Coastal flooding', 'High waves alert'],
-        severity: 'high',
-        weekly_stat: 'red',
-        forecast: generate24hForecast(28)
-    },
-    Kochi: {
-        city: 'Kochi',
-        temperature: 30,
-        feels_like: 32,
-        weather_description: 'Hot and humid',
-        wind_speed: 12,
-        humidity: 70,
-        pressure: 1010,
-        visibility: 12,
-        temp_min: 27,
-        temp_max: 33,
-        sunrise: '06:35',
-        sunset: '18:15',
-        rainfall: 0.5,
-        rain_probability: 20,
-        uv_index: 'High',
-        hazards: ['Heat advisory'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(30)
-    },
-    Goa: {
-        city: 'Goa',
-        temperature: 31,
-        feels_like: 33,
-        weather_description: 'Sunny intervals',
-        wind_speed: 18,
-        humidity: 68,
-        pressure: 1012,
-        visibility: 11,
-        temp_min: 27,
-        temp_max: 33,
-        sunrise: '06:45',
-        sunset: '18:35',
-        rainfall: 0,
-        rain_probability: 10,
-        uv_index: 'Moderate',
-        hazards: ['Beach safety notice'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(31)
-    },
-    Trivandrum: {
-        city: 'Trivandrum',
-        temperature: 33,
-        feels_like: 35,
-        weather_description: 'Very hot',
-        wind_speed: 10,
-        humidity: 60,
-        pressure: 1011,
-        visibility: 13,
-        temp_min: 28,
-        temp_max: 36,
-        sunrise: '06:20',
-        sunset: '18:10',
-        rainfall: 0,
-        rain_probability: 5,
-        uv_index: 'Extreme',
-        hazards: ['Heat wave alert'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(33)
-    },
-    Kolkata: {
-        city: 'Kolkata',
-        temperature: 26,
-        feels_like: 28,
-        weather_description: 'Thunderstorms',
-        wind_speed: 30,
-        humidity: 90,
-        pressure: 1002,
-        visibility: 4,
-        temp_min: 23,
-        temp_max: 27,
-        sunrise: '05:55',
-        sunset: '17:25',
-        rainfall: 20.5,
-        rain_probability: 95,
-        uv_index: 'Low',
-        hazards: ['Severe storm warning', 'Flooding imminent'],
-        severity: 'high',
-        weekly_stat: 'red',
-        forecast: generate24hForecast(26)
-    },
-    Mangalore: {
-        city: 'Mangalore',
-        temperature: 29,
-        feels_like: 31,
-        weather_description: 'Strong winds',
-        wind_speed: 28,
-        humidity: 75,
-        pressure: 1008,
-        visibility: 9,
-        temp_min: 26,
-        temp_max: 31,
-        sunrise: '06:40',
-        sunset: '18:20',
-        rainfall: 1.2,
-        rain_probability: 30,
-        uv_index: 'Moderate',
-        hazards: ['Wind advisory', 'Marine warning'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(29)
-    },
-    Puri: {
-        city: 'Puri',
-        temperature: 27,
-        feels_like: 29,
-        weather_description: 'Overcast',
-        wind_speed: 22,
-        humidity: 82,
-        pressure: 1007,
-        visibility: 7,
-        temp_min: 24,
-        temp_max: 29,
-        sunrise: '06:10',
-        sunset: '17:40',
-        rainfall: 3.8,
-        rain_probability: 38,
-        uv_index: 'Low',
-        hazards: ['Low visibility warning'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(27)
-    },
-    Surat: {
-        city: 'Surat',
-        temperature: 24,
-        feels_like: 26,
-        weather_description: 'Dense fog',
-        wind_speed: 8,
-        humidity: 92,
-        pressure: 1015,
-        visibility: 2,
-        temp_min: 20,
-        temp_max: 26,
-        sunrise: '07:25',
-        sunset: '18:05',
-        rainfall: 0,
-        rain_probability: 15,
-        uv_index: 'Low',
-        hazards: ['Fog advisory', 'Port operations suspended'],
-        severity: 'high',
-        weekly_stat: 'red',
-        forecast: generate24hForecast(24)
-    },
-    Kakinada: {
-        city: 'Kakinada',
-        temperature: 30,
-        feels_like: 32,
-        weather_description: 'Clear',
-        wind_speed: 16,
-        humidity: 70,
-        pressure: 1010,
-        visibility: 10,
-        temp_min: 27,
-        temp_max: 33,
-        sunrise: '06:20',
-        sunset: '17:50',
-        rainfall: 0,
-        rain_probability: 5,
-        uv_index: 'High',
-        hazards: ['Routine monitoring'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(30)
-    },
-    Pondicherry: {
-        city: 'Pondicherry',
-        temperature: 31,
-        feels_like: 33,
-        weather_description: 'Warm day',
-        wind_speed: 14,
-        humidity: 65,
-        pressure: 1012,
-        visibility: 12,
-        temp_min: 28,
-        temp_max: 34,
-        sunrise: '06:10',
-        sunset: '18:20',
-        rainfall: 0.2,
-        rain_probability: 10,
-        uv_index: 'High',
-        hazards: ['Industrial safety check'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(31)
-    },
-    Karwar: {
-        city: 'Karwar',
-        temperature: 28,
-        feels_like: 30,
-        weather_description: 'Light rain',
-        wind_speed: 19,
-        humidity: 80,
-        pressure: 1006,
-        visibility: 6,
-        temp_min: 24,
-        temp_max: 30,
-        sunrise: '06:50',
-        sunset: '18:40',
-        rainfall: 4.1,
-        rain_probability: 60,
-        uv_index: 'Low',
-        hazards: ['Slip hazard notice', 'Vessel delay expected'],
-        severity: 'high',
-        weekly_stat: 'red',
-        forecast: generate24hForecast(28)
-    },
-    Udupi: {
-        city: 'Udupi',
-        temperature: 30,
-        feels_like: 32,
-        weather_description: 'Scattered clouds',
-        wind_speed: 21,
-        humidity: 72,
-        pressure: 1009,
-        visibility: 9,
-        temp_min: 26,
-        temp_max: 32,
-        sunrise: '06:38',
-        sunset: '18:22',
-        rainfall: 1.5,
-        rain_probability: 35,
-        uv_index: 'Moderate',
-        hazards: ['Cloud cover advisory'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(30)
-    },
-    Kanyakumari: {
-        city: 'Kanyakumari',
-        temperature: 32,
-        feels_like: 34,
-        weather_description: 'Bright sunshine',
-        wind_speed: 11,
-        humidity: 62,
-        pressure: 1011,
-        visibility: 14,
-        temp_min: 29,
-        temp_max: 35,
-        sunrise: '06:30',
-        sunset: '18:15',
-        rainfall: 0,
-        rain_probability: 0,
-        uv_index: 'Extreme',
-        hazards: ['UV protection recommended'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(32)
-    },
-    'Lakshadweep Islands': {
-        city: 'Lakshadweep Islands',
-        temperature: 29,
-        feels_like: 31,
-        weather_description: 'Partly cloudy, calm sea',
-        wind_speed: 15,
-        humidity: 78,
-        pressure: 1012,
-        visibility: 12,
-        temp_min: 27,
-        temp_max: 31,
-        sunrise: '06:20',
-        sunset: '18:45',
-        rainfall: 0.5,
-        rain_probability: 15,
-        uv_index: 'High',
-        hazards: ['Safe swimming conditions', 'Normal marine activity'],
-        severity: 'low',
-        weekly_stat: 'green',
-        forecast: generate24hForecast(29)
-    },
-    'Andaman and Nicobar Islands': {
-        city: 'Andaman and Nicobar Islands',
-        temperature: 28,
-        feels_like: 30,
-        weather_description: 'Moderate swells expected',
-        wind_speed: 25,
-        humidity: 82,
-        pressure: 1007,
-        visibility: 9,
-        temp_min: 25,
-        temp_max: 30,
-        sunrise: '05:30',
-        sunset: '17:15',
-        rainfall: 3.5,
-        rain_probability: 55,
-        uv_index: 'Moderate',
-        hazards: ['Moderate wave action', 'Caution advised for small boats', 'Storm watch in effect'],
-        severity: 'medium',
-        weekly_stat: 'yellow',
-        forecast: generate24hForecast(28)
-    }
+const langMap: Record<string, string> = {
+    en: 'en',
+    hi: 'hi',
+    ta: 'ta'
 };
 
+// Map app display names to OWM city query names
+const cityQueryMap: Record<string, string> = {
+    Chennai: 'Chennai',
+    Mumbai: 'Mumbai',
+    Visakhapatnam: 'Visakhapatnam',
+    Kochi: 'Kochi',
+    Goa: 'Goa',
+    Trivandrum: 'Trivandrum',
+    Kolkata: 'Kolkata',
+    Mangalore: 'Mangalore',
+    Puri: 'Puri',
+    Surat: 'Surat',
+    Kakinada: 'Kakinada',
+    Pondicherry: 'Pondicherry',
+    Karwar: 'Karwar',
+    Udupi: 'Udupi',
+    Kanyakumari: 'Kanyakumari',
+    'Lakshadweep Islands': 'Kavaratti',
+    'Andaman and Nicobar Islands': 'Port Blair'
+};
 
 const Monitor: React.FC = () => {
+    const { language } = useLanguage();
     const [selectedCity, setSelectedCity] = useState<string | null>(null);
+    const [weather, setWeather] = useState<any>(null);
+    const [weatherLoading, setWeatherLoading] = useState(false);
+    const [weatherError, setWeatherError] = useState<string | null>(null);
     const [tempUnit, setTempUnit] = useState<'C' | 'F'>('C');
     const [distUnit, setDistUnit] = useState<'km' | 'miles'>('km');
     const [isMeasuring, setIsMeasuring] = useState(false);
     const [measurePoints, setMeasurePoints] = useState<string[]>([]);
     const [measureDist, setMeasureDist] = useState<number | null>(null);
 
-    const weather = selectedCity ? cityWeatherData[selectedCity] : null;
-
     const convertTemp = (c: number) => tempUnit === 'C' ? c : Math.round((c * 9 / 5) + 32);
     const convertDist = (km: number) => distUnit === 'km' ? km : Math.round(km * 0.621371);
 
+    // Fetch live weather from OWM whenever city or language changes
+    useEffect(() => {
+        if (!selectedCity) return;
+        const query = cityQueryMap[selectedCity] || selectedCity;
+        const lang = langMap[language] || 'en';
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(query)}&appid=${OWM_API_KEY}&units=metric&lang=${lang}`;
+
+        setWeatherLoading(true);
+        setWeatherError(null);
+        setWeather(null);
+
+        fetch(url)
+            .then(r => r.json())
+            .then(data => {
+                if (data.cod !== 200) {
+                    setWeatherError(data.message || 'City not found');
+                    return;
+                }
+                const fmt = (unix: number) => {
+                    const d = new Date(unix * 1000);
+                    return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+                };
+                const temp = Math.round(data.main.temp);
+                setWeather({
+                    city: selectedCity,
+                    temperature: temp,
+                    feels_like: Math.round(data.main.feels_like),
+                    weather_description: data.weather[0]?.description ?? '',
+                    wind_speed: Math.round((data.wind?.speed ?? 0) * 3.6), // m/s → km/h
+                    humidity: data.main.humidity,
+                    pressure: data.main.pressure,
+                    visibility: data.visibility != null ? (data.visibility / 1000) : null,
+                    sunrise: fmt(data.sys.sunrise),
+                    sunset: fmt(data.sys.sunset),
+                    rainfall: data.rain?.['1h'] ?? null,
+                    rain_probability: data.clouds?.all ?? 0,
+                    hazards: [],
+                    severity: temp > 38 ? 'high' : temp > 32 ? 'medium' : 'low',
+                    weekly_stat: temp > 38 ? 'red' : temp > 32 ? 'yellow' : 'green',
+                });
+            })
+            .catch(() => {
+                setWeatherError('Failed to fetch weather data. Check your connection.');
+            })
+            .finally(() => setWeatherLoading(false));
+    }, [selectedCity, language]);
+
     const haversine = (lon1: number, lat1: number, lon2: number, lat2: number) => {
-        const R = 6371; // km
+        const R = 6371;
         const dLat = (lat2 - lat1) * Math.PI / 180;
         const dLon = (lon2 - lon1) * Math.PI / 180;
         const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
@@ -430,7 +145,6 @@ const Monitor: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[800px]">
                 {/* Map Section */}
                 <div className="lg:col-span-2 w-full bg-card rounded-3xl border border-border shadow-sm overflow-hidden relative shadow-lg h-full">
-                    {/* Map Section - ESRI Integration */}
                     <div className="w-full h-full bg-slate-200 dark:bg-slate-800 relative">
                         <EsriMap onCitySelect={handleCitySelect} />
                         <div className="absolute top-4 left-4 bg-background/50 backdrop-blur-md px-4 py-2 rounded-xl border border-border/50 select-none pointer-events-none">
@@ -456,7 +170,8 @@ const Monitor: React.FC = () => {
                 {/* Weather Telemetry Sidebar */}
                 <div className="w-full lg:col-span-1 flex flex-col gap-6 h-full overflow-y-auto pr-2 custom-scrollbar">
                     <AnimatePresence mode="wait">
-                        {!weather ? (
+                        {/* Empty state: no city selected */}
+                        {!selectedCity && (
                             <motion.div
                                 key="prompt"
                                 initial={{ opacity: 0, x: 20 }}
@@ -478,9 +193,40 @@ const Monitor: React.FC = () => {
                                     <span className="px-3 py-1 bg-stat-card rounded-lg text-[10px] font-bold uppercase tracking-tighter border border-border">Two islands</span>
                                 </div>
                             </motion.div>
-                        ) : (
+                        )}
+
+                        {/* Loading state */}
+                        {selectedCity && weatherLoading && (
                             <motion.div
-                                key={weather.city}
+                                key="loading"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="bg-card p-8 rounded-3xl border border-border flex-1 flex flex-col items-center justify-center text-center space-y-4 shadow-sm"
+                            >
+                                <Loader2 size={40} className="text-primary animate-spin" />
+                                <p className="text-foreground/50 text-sm">Fetching live data for <span className="font-bold text-foreground">{selectedCity}</span>…</p>
+                            </motion.div>
+                        )}
+
+                        {/* Error state */}
+                        {selectedCity && !weatherLoading && weatherError && (
+                            <motion.div
+                                key="error"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="bg-card p-8 rounded-3xl border border-red-500/30 flex-1 flex flex-col items-center justify-center text-center space-y-4 shadow-sm"
+                            >
+                                <AlertTriangle size={40} className="text-red-500" />
+                                <p className="text-red-400 text-sm">{weatherError}</p>
+                            </motion.div>
+                        )}
+
+                        {/* Weather data */}
+                        {selectedCity && !weatherLoading && weather && (
+                            <motion.div
+                                key={weather.city + language}
                                 initial={{ opacity: 0, x: 20 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: -20 }}
@@ -516,25 +262,8 @@ const Monitor: React.FC = () => {
                                             <span className="text-2xl font-bold text-foreground/30">°{tempUnit}</span>
                                         </div>
                                         <div className="text-right">
-                                            <p className="text-lg font-bold text-foreground/80">{weather.weather_description}</p>
+                                            <p className="text-lg font-bold text-foreground/80 capitalize">{weather.weather_description}</p>
                                             <p className="text-xs font-medium text-foreground/40">Feels like {convertTemp(weather.feels_like)}°</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Temp Range Bar */}
-                                    <div className="space-y-2 mb-8">
-                                        <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-foreground/40">
-                                            <span>Min {convertTemp(weather.temp_min)}°{tempUnit}</span>
-                                            <span>Current {convertTemp(weather.temperature)}°{tempUnit}</span>
-                                            <span>Max {convertTemp(weather.temp_max)}°{tempUnit}</span>
-                                        </div>
-                                        <div className="h-2 bg-stat-card rounded-full overflow-hidden">
-                                            <div
-                                                className="h-full bg-gradient-to-r from-blue-400 via-yellow-400 to-red-400"
-                                                style={{
-                                                    width: `${((weather.temperature - weather.temp_min) / (weather.temp_max - weather.temp_min)) * 100}%`
-                                                }}
-                                            />
                                         </div>
                                     </div>
 
@@ -565,60 +294,51 @@ const Monitor: React.FC = () => {
                                                 <Eye size={16} />
                                                 <span className="text-[10px] font-bold uppercase tracking-widest">Visibility</span>
                                             </div>
-                                            <p className="text-lg font-bold">{convertDist(weather.visibility)} <span className="text-xs text-foreground/40">{distUnit}</span></p>
+                                            <p className="text-lg font-bold">{weather.visibility != null ? `${convertDist(weather.visibility)} ${distUnit}` : 'N/A'}</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Rain & UV Section */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-card p-5 rounded-3xl border border-border shadow-sm">
-                                        <div className="flex items-center gap-2 text-blue-400 mb-3">
-                                            <CloudRain size={20} />
-                                            <h4 className="text-[10px] font-bold uppercase tracking-widest">Rainfall</h4>
-                                        </div>
-                                        <p className="text-lg font-bold mb-1">{weather.rainfall} <span className="text-xs text-foreground/40">mm</span></p>
-                                        <div className="text-[10px] text-foreground/40 font-bold uppercase">Prob: {weather.rain_probability}%</div>
-                                        <div className="mt-2 h-1.5 bg-stat-card rounded-full overflow-hidden">
-                                            <div className="h-full bg-blue-500" style={{ width: `${weather.rain_probability}%` }} />
-                                        </div>
+                                {/* Rain & Cloud Section */}
+                                <div className="bg-card p-5 rounded-3xl border border-border shadow-sm">
+                                    <div className="flex items-center gap-2 text-blue-400 mb-3">
+                                        <CloudRain size={20} />
+                                        <h4 className="text-[10px] font-bold uppercase tracking-widest">Rainfall</h4>
                                     </div>
-                                    <div className="bg-card p-5 rounded-3xl border border-border shadow-sm">
-                                        <div className="flex items-center gap-2 text-yellow-500 mb-3">
-                                            <Sun size={20} />
-                                            <h4 className="text-[10px] font-bold uppercase tracking-widest">UV Index</h4>
-                                        </div>
-                                        <p className="text-lg font-bold mb-1">{weather.uv_index}</p>
-                                        <p className="text-[10px] text-foreground/40 font-bold uppercase leading-tight">Some protection recommended</p>
+                                    <p className="text-lg font-bold mb-1">
+                                        {weather.rainfall != null ? <>{weather.rainfall} <span className="text-xs text-foreground/40">mm/h</span></> : <span className="text-sm text-foreground/40">No rainfall reported</span>}
+                                    </p>
+                                    <div className="text-[10px] text-foreground/40 font-bold uppercase">Cloud Cover: {weather.rain_probability}%</div>
+                                    <div className="mt-2 h-1.5 bg-stat-card rounded-full overflow-hidden">
+                                        <div className="h-full bg-blue-500" style={{ width: `${weather.rain_probability}%` }} />
                                     </div>
                                 </div>
 
-                                {/* Hazard Warning List */}
-                                <div className="bg-card p-6 rounded-3xl border border-border shadow-sm">
-                                    <div className="flex items-center gap-2 mb-4">
-                                        <AlertTriangle size={18} className="text-orange-500" />
-                                        <h3 className="font-heading font-bold">Coastal Warnings</h3>
-                                        <span className="ml-auto bg-orange-500/10 text-orange-600 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">
-                                            {weather.hazards.length}
-                                        </span>
-                                    </div>
-                                    <div className="space-y-3">
-                                        {weather.hazards.map((hazard: string, i: number) => (
-                                            <div key={i} className="flex gap-3 p-3 bg-stat-card rounded-xl border border-border/40 group hover:border-orange-500/30 transition-colors">
-                                                <div className="mt-1">
-                                                    <Info size={14} className="text-foreground/30 group-hover:text-orange-500 transition-colors" />
+                                {/* Coastal Warnings */}
+                                {weather.hazards.length > 0 && (
+                                    <div className="bg-card p-6 rounded-3xl border border-border shadow-sm">
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <AlertTriangle size={18} className="text-orange-500" />
+                                            <h3 className="font-heading font-bold">Coastal Warnings</h3>
+                                            <span className="ml-auto bg-orange-500/10 text-orange-600 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">
+                                                {weather.hazards.length}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-3">
+                                            {weather.hazards.map((hazard: string, i: number) => (
+                                                <div key={i} className="flex gap-3 p-3 bg-stat-card rounded-xl border border-border/40 group hover:border-orange-500/30 transition-colors">
+                                                    <div className="mt-1">
+                                                        <Info size={14} className="text-foreground/30 group-hover:text-orange-500 transition-colors" />
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <p className="text-sm font-medium leading-snug">{hazard}</p>
+                                                        <p className="text-[10px] text-foreground/40 uppercase font-bold mt-1">Coastal Area • {weather.city}</p>
+                                                    </div>
                                                 </div>
-                                                <div className="flex-1">
-                                                    <p className="text-sm font-medium leading-snug">{hazard}</p>
-                                                    <p className="text-[10px] text-foreground/40 uppercase font-bold mt-1">Coastal Area • {weather.city}</p>
-                                                </div>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
                                     </div>
-
-                                </div>
-
-
+                                )}
 
                                 {/* Day Logistics */}
                                 <div className="grid grid-cols-2 gap-4">
@@ -669,7 +389,7 @@ const Monitor: React.FC = () => {
 
                     <div className="bg-card p-6 rounded-3xl border border-border shadow-sm flex flex-col items-center text-center gap-4 hover:shadow-md transition-all">
                         <div className="w-12 h-12 bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-500">
-                            <Sun size={24} />
+                            <Thermometer size={24} />
                         </div>
                         <div>
                             <h4 className="font-heading font-bold mb-1">Temperature Unit</h4>

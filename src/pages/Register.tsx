@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-    Mail,
-    Lock,
-    ArrowRight,
-    User,
-    AlertTriangle,
-    Loader2
-} from 'lucide-react';
+import { Mail, Lock, ArrowRight, User, AlertTriangle, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { GoogleLogin } from '@react-oauth/google';
 import apiClient from '../services/api-client';
 
+
 import logo from './Logos/user.png';
+
+
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
@@ -25,6 +22,7 @@ const Register: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
@@ -35,7 +33,6 @@ const Register: React.FC = () => {
         } catch {
             // Backend unavailable — use mock registration
             try {
-                // Store registration data in localStorage for mock login
                 const existingMocks: any[] = JSON.parse(localStorage.getItem('mock_users') || '[]');
                 const alreadyExists = existingMocks.some((u: any) => u.email === formData.email);
                 if (alreadyExists) {
@@ -65,6 +62,25 @@ const Register: React.FC = () => {
             setIsLoading(false);
         }
     };
+
+    const handleGoogleSuccess = async (credentialResponse: any) => {
+        setIsLoading(true);
+        setError(null);
+        try {
+            const response = await apiClient.post('/api/auth/google', {
+                credential: credentialResponse.credential
+            });
+            const { access_token } = response.data;
+            localStorage.setItem('access_token', access_token);
+            window.location.href = '/';
+        } catch (err: any) {
+            console.error('Google registration error:', err);
+            setError('Google sign up failed. Please try again or use email.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
 
     return (
         <div
@@ -183,6 +199,25 @@ const Register: React.FC = () => {
                                 </>
                             )}
                         </motion.button>
+
+                        {/* Divider */}
+                        <div className="flex items-center gap-3">
+                            <div className="flex-1 h-px bg-border" />
+                            <span className="text-xs text-foreground/30 font-bold">OR</span>
+                            <div className="flex-1 h-px bg-border" />
+                        </div>
+
+                        {/* Google Sign Up Button */}
+                        <div className="flex justify-center w-full">
+                            <GoogleLogin
+                                onSuccess={handleGoogleSuccess}
+                                onError={() => setError('Google Sign Up Failed')}
+                                useOneTap
+                                shape="pill"
+                                theme="filled_blue"
+                                width="100%"
+                            />
+                        </div>
                     </form>
 
                     <div className="mt-8 pt-6 border-t border-border text-center">

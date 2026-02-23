@@ -194,7 +194,16 @@ const EsriMap: React.FC<EsriMapProps> = ({ onCitySelect }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [theme]); // Intentionally omitting onCitySelect to prevent map recreation
 
-    return <div className="w-full h-full cursor-pointer" ref={mapDiv}></div>;
+    return (
+        <div className="relative w-full h-full cursor-pointer">
+            <div ref={mapDiv} className="w-full h-full" />
+            {/* Transparent inset border overlay to hide ESRI's blue focus ring */}
+            <div
+                className="absolute inset-0 pointer-events-none z-50"
+                style={{ boxShadow: 'inset 0 0 0 2px var(--background, #fff)' }}
+            />
+        </div>
+    );
 };
 
 
