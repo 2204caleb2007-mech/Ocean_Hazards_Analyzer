@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { defaultAlerts } from './Home';
+import { recordUserAction } from '../utils/userActions';
 
 // Ably Configuration
 const ABLY_API_KEY = 'WrCMRQ.gTGkgw:IYmWNaws9SwA7LZRDRSI3fGCNfkSwR1gl3lpCL92OUk';
@@ -201,6 +202,7 @@ const Dashboard: React.FC = () => {
             });
             if (response.ok) {
                 setAlertStatus('success');
+                recordUserAction(user, `Submitted emergency alert: ${alertData.alertType} at ${alertData.location}`, true);
                 setAlertData({ alertType: '', location: '', contactNumber: '' });
                 setTimeout(() => setAlertStatus('idle'), 3000);
             } else {

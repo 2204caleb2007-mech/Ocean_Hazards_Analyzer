@@ -176,18 +176,24 @@ const Admin: React.FC = () => {
                     <Database className="text-foreground/60" size={36} /> Admin Control Center
                 </h1>
 
-                <div className="flex gap-4 mb-8">
+                <div className="flex gap-4 mb-10">
                     <button
                         onClick={() => setActiveTab('users')}
-                        className={`px-6 py-2 rounded-xl font-bold transition-all ${activeTab === 'users' ? 'bg-primary text-white shadow-lg' : 'bg-card text-foreground border border-border hover:bg-stat-card'}`}
+                        className={`px-8 py-3 rounded-2xl font-bold transition-all duration-300 flex items-center gap-2 ${activeTab === 'users'
+                            ? 'bg-gradient-to-r from-primary to-accent text-white'
+                            : 'bg-card text-foreground/60 border border-border hover:border-primary/50 hover:text-primary'}`}
                     >
-                        User Records Filter
+                        <Users size={18} />
+                        User Records
                     </button>
                     <button
                         onClick={() => setActiveTab('reports')}
-                        className={`px-6 py-2 rounded-xl font-bold transition-all ${activeTab === 'reports' ? 'bg-primary text-white shadow-lg' : 'bg-card text-foreground border border-border hover:bg-stat-card'}`}
+                        className={`px-8 py-3 rounded-2xl font-bold transition-all duration-300 flex items-center gap-2 ${activeTab === 'reports'
+                            ? 'bg-gradient-to-r from-primary to-accent text-white'
+                            : 'bg-card text-foreground/60 border border-border hover:border-primary/50 hover:text-primary'}`}
                     >
-                        Reports Filter
+                        <Database size={18} />
+                        Reports Feed
                     </button>
                 </div>
             </div>
@@ -265,9 +271,24 @@ const Admin: React.FC = () => {
                     >
                         <div className="flex flex-wrap gap-4 justify-center mb-6">
                             <div className="flex gap-2">
-                                <button onClick={() => { setReportFilter('all'); setReportPage(1); }} className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${reportFilter === 'all' ? 'bg-foreground text-background border-foreground text-white' : 'bg-transparent text-foreground/70 border-border hover:bg-stat-card'}`}>All</button>
-                                <button onClick={() => { setReportFilter('unresolved'); setReportPage(1); }} className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${reportFilter === 'unresolved' ? 'bg-foreground text-background border-foreground text-white' : 'bg-transparent text-foreground/70 border-border hover:bg-stat-card'}`}>Unresolved</button>
-                                <button onClick={() => { setReportFilter('resolved'); setReportPage(1); }} className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${reportFilter === 'resolved' ? 'bg-foreground text-background border-foreground text-white' : 'bg-transparent text-foreground/70 border-border hover:bg-stat-card'}`}>Resolved</button>
+                                <button
+                                    onClick={() => { setReportFilter('all'); setReportPage(1); }}
+                                    className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${reportFilter === 'all' ? 'bg-primary text-white shadow-md' : 'bg-card text-foreground/60 border border-border hover:border-primary/50 hover:text-primary'}`}
+                                >
+                                    All
+                                </button>
+                                <button
+                                    onClick={() => { setReportFilter('unresolved'); setReportPage(1); }}
+                                    className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${reportFilter === 'unresolved' ? 'bg-primary text-white shadow-md' : 'bg-card text-foreground/60 border border-border hover:border-primary/50 hover:text-primary'}`}
+                                >
+                                    Unresolved
+                                </button>
+                                <button
+                                    onClick={() => { setReportFilter('resolved'); setReportPage(1); }}
+                                    className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${reportFilter === 'resolved' ? 'bg-primary text-white shadow-md' : 'bg-card text-foreground/60 border border-border hover:border-primary/50 hover:text-primary'}`}
+                                >
+                                    Resolved
+                                </button>
                             </div>
 
                             <select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setReportPage(1); }} className="bg-stat-card border border-border text-foreground/70 rounded-xl px-4 py-1.5 outline-none focus:border-primary text-sm font-bold hover:bg-stat-card/80 transition-colors">
@@ -326,12 +347,7 @@ const Admin: React.FC = () => {
                                         <div className="flex-1 pr-8">
                                             <div className="flex items-center gap-3 mb-1.5">
                                                 <h3 className="font-bold text-lg text-foreground">{incident.title}</h3>
-                                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${incident.status === 'resolved'
-                                                        ? 'bg-green-500/10 text-green-500'
-                                                        : 'bg-yellow-500/10 text-yellow-500'
-                                                    }`}>
-                                                    {incident.status === 'resolved' ? 'Resolved' : 'Active'}
-                                                </span>
+
                                             </div>
                                             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/60 mb-3">
                                                 <span className="flex items-center gap-1.5"><MapPin size={14} /> {incident.location}</span>
@@ -379,7 +395,7 @@ const Admin: React.FC = () => {
                     </motion.div>
                 )}
             </AnimatePresence>
-        </div>
+        </div >
     );
 };
 

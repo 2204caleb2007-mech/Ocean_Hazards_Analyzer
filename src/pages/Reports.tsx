@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import apiClient from '../services/api-client';
 import { useAuth } from '../context/AuthContext';
+import { recordUserAction } from '../utils/userActions';
 
 interface Report {
     id: number | string;
@@ -74,7 +75,7 @@ const Reports: React.FC = () => {
     const { user } = useAuth();
     const isAdmin = user?.role === 'admin';
     // State
-    const [filter, setFilter] = useState<'all' | 'hazard' | 'safety'>('all');
+    const [filter, setFilter] = useState<'all' | 'hazard' | 'safety' | 'imported'>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [direction, setDirection] = useState(0);
@@ -249,6 +250,24 @@ const Reports: React.FC = () => {
         fetchReports();
     }, []);
 
+    // Inject SnapWidget Script
+    useEffect(() => {
+        const scriptId = 'snapwidget-script';
+        if (!document.getElementById(scriptId)) {
+            const script = document.createElement('script');
+            script.id = scriptId;
+            script.src = 'https://snapwidget.com/js/snapwidget.js';
+            script.async = true;
+            document.body.appendChild(script);
+        }
+        return () => {
+            const existingScript = document.getElementById(scriptId);
+            if (existingScript) {
+                document.body.removeChild(existingScript);
+            }
+        };
+    }, []);
+
     useEffect(() => {
         setCurrentIndex(0);
     }, [filter]);
@@ -326,8 +345,10 @@ const Reports: React.FC = () => {
 
             if (isEditing && editingId) {
                 setRecentComplaints(prev => prev.map(c => c.id === editingId ? { ...newReport, author: c.author, authorName: c.authorName } : c));
+                recordUserAction(user, `Updated hazard report: ${newReport.title}`, false);
             } else {
                 setRecentComplaints([newReport, ...recentComplaints]);
+                recordUserAction(user, `Submitted hazard report: ${newReport.title}`, true);
             }
 
             setShowSuccess(true);
@@ -352,7 +373,7 @@ const Reports: React.FC = () => {
 
                 {/* Filters */}
                 <div className="flex flex-wrap justify-center gap-4 mb-8">
-                    {['all', 'hazard', 'safety'].map((f) => (
+                    {['all', 'hazard', 'safety', 'imported'].map((f) => (
                         <button
                             key={f}
                             onClick={() => setFilter(f as any)}
@@ -364,94 +385,105 @@ const Reports: React.FC = () => {
                 </div>
             </div>
 
-            {/* Carousel - 1 Row x 3 Columns */}
-            <div className="max-w-7xl mx-auto relative mb-12">
-                <div className="flex items-center gap-6 overflow-hidden py-4 px-2">
-                    <AnimatePresence initial={false} custom={direction} mode="popLayout">
-                        <motion.div
-                            key={currentIndex}
-                            custom={direction}
-                            variants={{
-                                enter: (direction: number) => ({
-                                    x: direction > 0 ? 300 : -300,
-                                    opacity: 0
-                                }),
-                                center: {
-                                    x: 0,
-                                    opacity: 1
-                                },
-                                exit: (direction: number) => ({
-                                    x: direction < 0 ? 300 : -300,
-                                    opacity: 0
-                                })
-                            }}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{
-                                x: { type: "spring", stiffness: 300, damping: 30 },
-                                opacity: { duration: 0.2 }
-                            }}
-                            className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full"
-                        >
-                            {[0, 1, 2].map((offset) => {
-                                const index = (currentIndex + offset) % filteredReports.length;
-                                const report = filteredReports[index];
-                                if (!report) return null;
-                                return (
-                                    <div key={report.id} className="bg-card rounded-[2rem] border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all h-[480px] flex flex-col group relative">
-                                        <div className="h-48 relative overflow-hidden">
-                                            <img src={report.image} alt={report.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                                            <div className="absolute top-4 left-4">
-                                                <span className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest ${report.type === 'hazard' ? 'bg-red-500 text-white' : 'bg-green-500 text-white'}`}>
-                                                    {report.type}
-                                                </span>
+            {/* Carousel or SnapWidget based on filter */}
+            {filter !== 'imported' ? (
+                <div className="max-w-7xl mx-auto relative mb-12">
+                    <div className="flex items-center gap-6 overflow-hidden py-4 px-2">
+                        <AnimatePresence initial={false} custom={direction} mode="popLayout">
+                            <motion.div
+                                key={currentIndex}
+                                custom={direction}
+                                variants={{
+                                    enter: (direction: number) => ({
+                                        x: direction > 0 ? 300 : -300,
+                                        opacity: 0
+                                    }),
+                                    center: {
+                                        x: 0,
+                                        opacity: 1
+                                    },
+                                    exit: (direction: number) => ({
+                                        x: direction < 0 ? 300 : -300,
+                                        opacity: 0
+                                    })
+                                }}
+                                initial="enter"
+                                animate="center"
+                                exit="exit"
+                                transition={{
+                                    x: { type: "spring", stiffness: 300, damping: 30 },
+                                    opacity: { duration: 0.2 }
+                                }}
+                                className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full"
+                            >
+                                {[0, 1, 2].map((offset) => {
+                                    const index = (currentIndex + offset) % filteredReports.length;
+                                    const report = filteredReports[index];
+                                    if (!report) return null;
+                                    return (
+                                        <div key={report.id} className="bg-card rounded-[2rem] border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all h-[480px] flex flex-col group relative">
+                                            <div className="h-48 relative overflow-hidden">
+                                                <img src={report.image} alt={report.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                                            </div>
+                                            <div className="p-6 flex-1 flex flex-col">
+                                                <div className="flex items-center gap-2 mb-3">
+                                                    {report.platform === 'instagram' && <Instagram size={16} className="text-pink-600" />}
+                                                    <h3 className="text-xl font-bold font-heading text-foreground line-clamp-1 group-hover:text-primary transition-colors">{report.title}</h3>
+                                                </div>
+                                                <p className="text-foreground/60 text-sm mb-6 line-clamp-3 leading-relaxed">{report.description}</p>
+                                                <div className="mt-auto pt-4 border-t border-border/50 flex items-center justify-between text-[11px] font-bold text-foreground/40 uppercase tracking-wider">
+                                                    {report.location ? (
+                                                        <div className="flex items-center gap-1.5"><MapPin size={14} className="text-primary" /> {report.location}</div>
+                                                    ) : <div>{report.author || 'Anonymous'}</div>}
+                                                    <span>{report.date}</span>
+                                                </div>
+                                                {report.platform === 'instagram' && (
+                                                    <a
+                                                        href={report.id.toString().startsWith('sample') ? '#' : `https://www.instagram.com/reels/${report.id}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="mt-4 py-2 bg-stat-card rounded-xl text-center text-[10px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
+                                                    >
+                                                        View Source 🔗
+                                                    </a>
+                                                )}
                                             </div>
                                         </div>
-                                        <div className="p-6 flex-1 flex flex-col">
-                                            <div className="flex items-center gap-2 mb-3">
-                                                {report.platform === 'instagram' && <Instagram size={16} className="text-pink-600" />}
-                                                <h3 className="text-xl font-bold font-heading text-foreground line-clamp-1 group-hover:text-primary transition-colors">{report.title}</h3>
-                                            </div>
-                                            <p className="text-foreground/60 text-sm mb-6 line-clamp-3 leading-relaxed">{report.description}</p>
-                                            <div className="mt-auto pt-4 border-t border-border/50 flex items-center justify-between text-[11px] font-bold text-foreground/40 uppercase tracking-wider">
-                                                {report.location ? (
-                                                    <div className="flex items-center gap-1.5"><MapPin size={14} className="text-primary" /> {report.location}</div>
-                                                ) : <div>{report.author || 'Anonymous'}</div>}
-                                                <span>{report.date}</span>
-                                            </div>
-                                            {report.platform === 'instagram' && (
-                                                <a
-                                                    href={report.id.toString().startsWith('sample') ? '#' : `https://www.instagram.com/reels/${report.id}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="mt-4 py-2 bg-stat-card rounded-xl text-center text-[10px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
-                                                >
-                                                    View Source 🔗
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </motion.div>
-                    </AnimatePresence>
-                </div>
+                                    );
+                                })}
+                            </motion.div>
+                        </AnimatePresence>
+                    </div>
 
-                {/* Controls */}
-                <button
-                    className="absolute -left-6 lg:-left-12 top-1/2 -translate-y-1/2 p-4 bg-card border border-border shadow-xl hover:bg-primary hover:text-white text-primary rounded-full transition-all z-20 group"
-                    onClick={() => paginate(-1)}
-                >
-                    <ChevronLeft size={24} className="group-hover:-translate-x-0.5 transition-transform" />
-                </button>
-                <button
-                    className="absolute -right-6 lg:-right-12 top-1/2 -translate-y-1/2 p-4 bg-card border border-border shadow-xl hover:bg-primary hover:text-white text-primary rounded-full transition-all z-20 group"
-                    onClick={() => paginate(1)}
-                >
-                    <ChevronRight size={24} className="group-hover:translate-x-0.5 transition-transform" />
-                </button>
-            </div>
+                    {/* Controls */}
+                    <button
+                        className="absolute -left-6 lg:-left-12 top-1/2 -translate-y-1/2 p-4 bg-card border border-border shadow-xl hover:bg-primary hover:text-white text-primary rounded-full transition-all z-20 group"
+                        onClick={() => paginate(-1)}
+                    >
+                        <ChevronLeft size={24} className="group-hover:-translate-x-0.5 transition-transform" />
+                    </button>
+                    <button
+                        className="absolute -right-6 lg:-right-12 top-1/2 -translate-y-1/2 p-4 bg-card border border-border shadow-xl hover:bg-primary hover:text-white text-primary rounded-full transition-all z-20 group"
+                        onClick={() => paginate(1)}
+                    >
+                        <ChevronRight size={24} className="group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                </div>
+            ) : (
+                <div className="max-w-7xl mx-auto mb-12 flex justify-center overflow-hidden h-[1200px]">
+                    <iframe
+                        src="https://snapwidget.com/embed/1118696"
+                        className="snapwidget-widget"
+                        allowTransparency={true}
+                        frameBorder={0}
+                        scrolling="no"
+                        style={{ border: 'none', overflow: 'hidden', width: '100%', maxWidth: '1200px', height: '100%', minHeight: '1200px', borderRadius: '1.5rem' }}
+                        title="Hazards testing"
+                    ></iframe>
+                </div>
+            )}
+
+
 
             {/* Submit Button Section */}
             <div className="flex justify-center mb-16">

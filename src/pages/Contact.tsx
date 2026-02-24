@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle, AlertTriangle, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { recordUserAction } from '../utils/userActions';
 import qrCodeImg from './Logos/qrcode.jpg';
 
 const Contact: React.FC = () => {
+    const { user } = useAuth();
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -28,6 +31,7 @@ const Contact: React.FC = () => {
 
             if (response.ok) {
                 setStatus('success');
+                recordUserAction(user, `Submitted contact form message from ${formData.name}`, false);
                 setFormData({ name: '', email: '', subject: '', message: '' });
                 setTimeout(() => setStatus('idle'), 5000);
             } else {

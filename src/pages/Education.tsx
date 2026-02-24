@@ -5,12 +5,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import QuizModule from '../components/education/QuizModule';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { recordUserAction } from '../utils/userActions';
 
 // Import PDF resources
-import ripCurrentsPdf from './PDFs/rip-currents-safety.pdf';
-import tsunamiPdf from './PDFs/Tsunami-Preparedness.pdf';
-import beachSafetyPdf from './PDFs/Beach-Safety-Checklist.pdf';
-import coastalHazardsPdf from './PDFs/coastalhaz_ms.pdf';
+import ripCurrentsPdf from './pdfs/rip-currents-safety.pdf';
+import tsunamiPdf from './pdfs/Tsunami-Preparedness.pdf';
+import beachSafetyPdf from './pdfs/Beach-Safety-Checklist.pdf';
+import coastalHazardsPdf from './pdfs/coastalhaz_ms.pdf';
 
 interface Question {
     id: number;
@@ -423,6 +424,9 @@ const Education: React.FC = () => {
                 updated.push(activeModuleForQuiz);
                 setCompletedModules(updated);
                 localStorage.setItem(`completed_${user.email}`, JSON.stringify(updated));
+
+                const moduleTitle = educationModulesData[activeModuleForQuiz]?.title || 'module';
+                recordUserAction(user, `Completed education module: ${moduleTitle}`);
             }
         }
     };

@@ -144,7 +144,7 @@ const Monitor: React.FC = () => {
         <div className="flex flex-col gap-8 p-8 min-h-screen">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-[800px]">
                 {/* Map Section */}
-                <div className="lg:col-span-2 w-full bg-card rounded-3xl border border-border shadow-sm overflow-hidden relative shadow-lg h-full">
+                <div className="lg:col-span-2 w-full bg-card rounded-3xl shadow-sm overflow-hidden relative shadow-lg h-full">
                     <div className="w-full h-full bg-slate-200 dark:bg-slate-800 relative">
                         <EsriMap onCitySelect={handleCitySelect} />
                         <div className="absolute top-4 left-4 bg-background/50 backdrop-blur-md px-4 py-2 rounded-xl border border-border/50 select-none pointer-events-none">
